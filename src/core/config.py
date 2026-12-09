@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     jwt_secret_key: str = "change-me-in-production-min-32-chars"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 15
-    refresh_token_expire_minutes: int = 7
+    refresh_token_expire_days: int = 7
     allowed_origins: list[str] = ["http://localhost:3000", "http://localhost:5173"]
 
 
