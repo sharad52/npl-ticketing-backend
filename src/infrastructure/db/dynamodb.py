@@ -36,8 +36,7 @@ class DynamoSeatRepository:
                 return False
             raise
 
-
-def mark_seat_sold(self, match_id: str, seat_sk: str, user_id: str) -> bool:
+    def mark_seat_sold(self, match_id: str, seat_sk: str, user_id: str) -> bool:
         """
         Mark a seat as sold for a specific match.
         Returns True if the seat was successfully marked as sold, False otherwise.
