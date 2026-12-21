@@ -1,13 +1,18 @@
-from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
 import re
+from datetime import UTC, datetime, timedelta
+
 from jose import JWTError, jwt
 from passlib.context import CryptContext
+
 from src.core.config import settings
 
-
 pwd_context = CryptContext(schemes=["argon2", "bcrypt"], deprecated="auto")
+
+# Verified against when the email is unknown, so a failed login costs the same
+# time whether or not the account exists (prevents user enumeration by timing).
+_DUMMY_HASH = pwd_context.hash("Dummy#Password-For-Timing-1")
 
 
 def validate_password(password: str) -> None:
@@ -25,28 +30,32 @@ def validate_password(password: str) -> None:
         and re.search(r"[^A-Za-z0-9]", password)
     ):
         raise ValueError(
-            "Password must contain at least one uppercase letter, one lowercase letter, one digit, and one special character."
+            "Password must contain at least one uppercase letter, one lowercase letter, "
+            "one digit, and one special character."
         )
 
 
 def hash_password(password: str) -> str:
     validate_password(password)
-    return pwd_context.hash(password)
+    return str(pwd_context.hash(password))
 
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+def verify_password(plain_password: str, hashed_password: str | None) -> bool:
+    if hashed_password is None:
+        pwd_context.verify(plain_password, _DUMMY_HASH)
+        return False
+    return bool(pwd_context.verify(plain_password, hashed_password))
 
 
 def create_token(subject: str, token_type: str, expires_delta: timedelta) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "sub": subject,
         "type": token_type,
         "iat": now,
         "exp": now + expires_delta,
     }
-    return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
+    return str(jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm))
 
 
 def decode_token(token: str, expected_type: str) -> str:
@@ -65,3 +74,7 @@ def sign_ticket_qr(booking_id: str, match_id: str, seat_sk: str) -> str:
     """
     message = f"{booking_id}:{match_id}:{seat_sk}".encode()
     return hmac.new(settings.jwt_secret_key.encode(), message, hashlib.sha256).hexdigest()
+
+
+def verify_ticket_qr(booking_id: str, match_id: str, seat_sk: str, signature: str) -> bool:
+    return hmac.compare_digest(sign_ticket_qr(booking_id, match_id, seat_sk), signature)
