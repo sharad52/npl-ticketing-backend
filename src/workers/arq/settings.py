@@ -1,6 +1,8 @@
 # src/workers/arq/settings.py
 import logging
+
 from arq.connections import RedisSettings
+
 from src.core.config import settings
 from src.workers.arq.tasks import dispatch_ticket_pass
 

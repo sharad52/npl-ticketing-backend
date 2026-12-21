@@ -19,8 +19,12 @@ repos:
     rev: v1.13.0
     hooks:
       - id: mypy
+        # Match CI (`mypy src`). Checking the repo root lets the local alembic/
+        # folder shadow the alembic package inside the hook's isolated env.
+        files: ^src/
         additional_dependencies:
           - pydantic>=2.0
           - pydantic-settings>=2.0
           - sqlalchemy>=2.0
-          - types-redis
+          # redis ships its own types; the old types-redis stubs lack aclose()
+          - redis>=5.0
